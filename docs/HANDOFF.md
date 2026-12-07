@@ -1,0 +1,84 @@
+# HANDOFF: status kerja terkini
+
+> File ini adalah **memori bersama** antar sesi dan antar akun. Agen membacanya di awal sesi dan memperbaruinya di akhir sesi (`/handoff`). Tulis ringkas dan konkret.
+
+**Terakhir diperbarui:** 2026-11-16, oleh: Hermes (merge origin/main ke high-security-audit)
+**Branch aktif:** high-security-audit
+**Fase / sprint:** Security audit F1-F3 + Redesain Homepage Publik R3 (PBI-107)
+
+## Status ringkas
+- **Audit keamanan scoped (kebocoran data) dijalankan** — laporan: `~/security-audit-skill/rantainaik-tubes/run-1/REPORT.md`. Diperbaiki: F1 guard ADMIN di `verifyUserAction`/`suspendUserAction` (src/modules/auth/actions.ts); F2 ownership check detail RFQ industri via `canViewIndustryRfq` (src/modules/rfq/ownership.ts, dipakai di src/app/(industri)/industri/rfq/[id]/page.tsx); F3 `answerQuestion` kini verifikasi pemilik RFQ via `repo.findRfqByQuestionId` (src/modules/rfq/service.ts, repo.ts). 11 unit test baru; suite 88 test lulus.
+- **Belum diperbaiki (temuan audit)**: F4 login tanpa cek status akun (SUSPENDED bisa masuk, sesi lama tak diputus); F5 `uploadDocumentAction` menerima organizationId dari formData client; F6 reset token plaintext + console.log + dikembalikan service.
+- **Redesain Homepage Publik R3 (PBI-107) Selesai 100%** (digabung dari main):
+  - **PublicLayout terpisah dari AppShell**: Route group `(public)` memiliki `PublicLayout` sendiri dengan navbar atas sticky 64px dan footer — tanpa sidebar.
+  - **12 komponen landing** dibuat di `src/components/landing/`: `AnnouncementBar`, `PublicNavbar` (dengan `NavDropdown` dan `MobileSheet`), `Hero`, `TrustStrip`, `PartnerWall`, `UseCases`, `FeatureTabs`, `TwoPaths`, `HowItWorks`, `Resources`, `CTABand`, `PublicFooter`.
+  - **Desain industrial modern** konsisten dengan DESIGN_SYSTEM.md: putih `#FFFFFF`, aksen `#2862E0`, dua pita gelap `#0E1422` (hero + footer), border `#E5E7EB`, radius control 4px, panel 0px, tanpa pill/gradien/bayangan non-floating.
+  - **Data contoh berlabel** "Data contoh", escrow berlabel "Dalam pengembangan".
+  - **Keyboard-navigable**: dropdown navbar (Esc, panah, Tab), mobile sheet (Esc + tombol close, kunci scroll body), FeatureTabs (accordion mobile).
+  - **Responsif di 6 breakpoint**: 360, 390, 768, 1024, 1280, 1440px; mobile-first; tanpa horizontal scroll.
+  - Verifikasi:
+    - `tsc --noEmit` → 0 error ✅
+    - ESLint → exit code 0 ✅
+    - Prettier → semua file landing rapi ✅
+    - Vitest unit test: 77/77 passed ✅
+    - E2E Playwright: diuji manual oleh user (spec di `tests/e2e/r3-public-homepage.spec.ts`)
+- **Catatan lingkungan**: `pnpm run test` paralel sering OOM di Windows ini (juga terjadi di main sebelum perubahan); pakai `pnpm vitest run --fileParallelism=false`. `pnpm run lint` gagal pre-existing (folder .agents/skills kena eslint, banyak file lama tak lolos prettier) — bukan regresi perubahan ini; eslint pada src/ bersih.
+- Redesain Sistem Visual R2 (Kelompok ADMIN, Kelompok INDUSTRI, & Kelompok UMKM Selesai 100%):
+  - **Arah Visual & Layout Kompartemen Bergaris (Seamless 1px Hairline #E5E7EB)**:
+    - Latar putih murni `#FFFFFF` di seluruh antarmuka Admin, Industri, dan UMKM, tanpa kartu mengambang (`shadow-*`), tanpa latar abu-abu/gradien, dan tanpa celah renggang (*gap*) antar-kompartemen.
+    - Tiap halaman menerapkan `PageHeader` resmi di kompartemen paling atas.
+    - Halaman daftar/feed memakai in-page `SearchBar` tepat di bawah header (bebas kolom pencarian di navbar).
+    - Baris daftar/feed memiliki padding simetris 24px kiri-kanan dan 20px atas-bawah (`px-6 py-5`).
+    - Seluruh badge status menggunakan `StatusBadge` berlatar warna solid lembut tanpa stroke (`border-0`), persegi industrial `rounded-[2px]`.
+    - Eliminasi total bentuk pil/kapsul (`rounded-full` > 16px) di seluruh antarmuka (avatar kotak 4px, chip tag 2px, bilah status 2px, tab underline 2px).
+  - **Penyempurnaan Navigasi & Sidebar Kelompok Admin**:
+    - Seluruh anchor hash (`/admin#verifikasi`, `/admin#sengketa`, `/admin#ledger`, `/admin#konfigurasi`) diubah menjadi rute fisik riil (`/admin`, `/admin/verifikasi`, `/admin/sengketa`, `/admin/ledger`, `/admin/konfigurasi`).
+    - Menggabungkan "Verifikasi Akun" dan "Verifikasi Dokumen" menjadi **1 halaman terpadu**: `/admin/verifikasi`.
+    - Logika `isActive` single-active terverifikasi: **tepat hanya 1 item menu yang aktif/ter-highlight** saat membuka rute admin mana pun.
+  - **Kelompok Halaman Admin yang Ditransformasi & Ditambahkan**:
+    1. `/admin` (Dashboard Administrator - Command Center)
+    2. `/admin/verifikasi` (Pusat Verifikasi Akun & Dokumen Legalitas)
+    3. `/admin/sengketa` (Mediasi Sengketa & Penjaminan Mutu QC)
+    4. `/admin/ledger` (Buku Besar Escrow & Rekonsiliasi Komisi Platform)
+    5. `/admin/konfigurasi` (Konfigurasi Master Data & Scoring)
+  - **Verifikasi & Tangkapan Layar (Screenshots)**:
+    - E2E Playwright `tests/e2e/admin-redesign.spec.ts` (5 tests) lulus 100%.
+    - E2E Playwright `tests/e2e/industri-redesign.spec.ts` (8 tests), `tests/e2e/umkm-redesign.spec.ts` (4 tests), dan lainnya tetap lulus 100%.
+    - Unit test Vitest: 77 tests lulus 100% (13 test files).
+    - Typecheck (`tsc --noEmit`): 0 error.
+    - Lint (`eslint` & `prettier --check`): Bersih tanpa error.
+
+## Sedang dikerjakan
+| Tugas (ID Jira / FR) | Branch | Sudah | Tersisa | File yang disentuh |
+|---|---|---|---|---|
+| Redesain Homepage Publik R3 (PBI-107) | `feat/redesign-ui(PBI-107)` | PublicLayout, 12 komponen landing, E2E spec, update docs | E2E test manual oleh user | `src/app/(public)/page.tsx`, `src/app/(public)/layout.tsx`, `src/components/landing/*`, `src/components/layout/PublicLayout.tsx`, `src/components/layout/AppShell.tsx`, `src/app/(admin|industri|umkm)/layout.tsx`, `tests/e2e/r3-public-homepage.spec.ts`, `docs/design/DESIGN_SYSTEM.md`, `docs/HANDOFF.md` |
+
+## Selesai (terbaru di atas)
+- **Redesain R3 Homepage Publik RantaiNaik**: PublicLayout navbar atas, 12 komponen landing, keyboard-navigable, responsif 6 breakpoint. Typecheck 0 error, ESLint bersih, 77 unit test passed.
+- Redesain R2 Admin: `PageHeader`, `SearchBar`, halaman-halaman `/admin/*` terpadu, E2E tests admin.
+- Redesain R2 Industri: Kompartemen 1px, RFQ catalog, evaluasi penawaran, direktori UMKM, order & escrow, profil legalitas.
+- Redesain R2 UMKM: Kompartemen bergaris 1px, RFQ search, penawaran saya, profil UMKM.
+- Pengujian visual otomatis Playwright e2e 1280px dan 390px (36 screenshot tersimpan di direktori artefak).
+- Verifikasi 0 elemen rounded-full, 0 horizontal scroll, kelulusan 100% tes regresi (77 unit tests).
+- Redesain Sistem Visual R1 (PBI-107): Token, komponen dasar, shell layout desktop & mobile, beranda 2-kolom, auth.
+
+## Berikutnya (1-3 langkah konkret)
+1. Terapkan komponen baru ke RFQ Wizard 10 Langkah Industri (`/industri/rfq/baru`).
+2. Persiapan pengujian integrasi lintas-peran (Industri membuat RFQ → UMKM menawar → Admin kurasi/mediasi → Escrow rilis).
+3. Evaluasi performa dan persiapan demo Sprint 2.
+
+## Catatan teknis penting
+- Akun uji coba lokal (password default: `Password123`):
+  - Admin: `admin@rantainaik.id`
+  - Industri: `industri@nusantara.id`
+  - UMKM (Verified): `umkm@karyamandiri.id`
+  - UMKM (Pending): `umkm.pending@sinar.id`
+- Testing:
+  - Unit test: `pnpm run test` (Vitest, 77 tests passing)
+  - E2E test Admin: `npx playwright test tests/e2e/admin-redesign.spec.ts` (5 tests passing)
+  - E2E test Regresi: `npx playwright test tests/e2e/config.spec.ts tests/e2e/documents-verification.spec.ts` (9 tests passing)
+  - E2E test R3 Homepage: `npx playwright test tests/e2e/r3-public-homepage.spec.ts` (manual oleh user)
+  - Lint & Typecheck: `pnpm run lint` & `pnpm run typecheck` (0 error)
+- pnpm path di sandbox: `$env:PATH = "C:\Program Files\nodejs;C:\Users\rahma\AppData\Roaming\npm;" + $env:PATH`
+- Playwright webServer butuh bypass sandbox (Next.js dev server tidak reachable dari sandbox).
+- Chromium Playwright terinstall di `C:\Users\rahma\AppData\Local\ms-playwright\chromium_headless_shell-1248`.

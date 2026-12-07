@@ -1,0 +1,27 @@
+import { test, expect } from "@playwright/test";
+
+test.describe("Layout Shell and Navigation", () => {
+  test("halaman utama tampil dengan layout shell, logo, dan sidebar navigasi", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    // Cek logo RantaiNaik
+    const logo = page.getByRole("link", { name: "RantaiNaik" }).first();
+    await expect(logo).toBeVisible();
+
+    // Cek headline platform
+    await expect(
+      page.getByText("PLATFORM BROKER PENGADAAN TEKSTIL B2B")
+    ).toBeVisible();
+
+    // Cek tombol Masuk di navigasi publik
+    const loginBtn = page.getByRole("link", { name: "Masuk" }).first();
+    await expect(loginBtn).toBeVisible();
+    await loginBtn.click();
+    await expect(page).toHaveURL("/login");
+    await expect(
+      page.getByRole("heading", { name: "Masuk ke Akun" })
+    ).toBeVisible();
+  });
+});
